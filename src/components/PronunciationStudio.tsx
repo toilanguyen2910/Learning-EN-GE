@@ -111,8 +111,9 @@ export function PronunciationStudio({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const { width, height } = canvas;
+    const isDark = document.documentElement.classList.contains('dark');
     ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = '#CBD5E1';
+    ctx.strokeStyle = isDark ? '#334155' : '#CBD5E1';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, height / 2);
@@ -122,6 +123,11 @@ export function PronunciationStudio({
 
   useEffect(() => {
     if (!isRecording) drawIdleWave();
+    const observer = new MutationObserver(() => {
+      if (!isRecording) drawIdleWave();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
   }, [isRecording]);
 
   const startRecording = async () => {
@@ -182,9 +188,17 @@ export function PronunciationStudio({
           if (!g) return;
           analyser.getByteTimeDomainData(buffer);
 
+          const isDark = document.documentElement.classList.contains('dark');
           g.clearRect(0, 0, canvas.width, canvas.height);
           g.lineWidth = 2;
-          g.strokeStyle = language === 'de' ? '#B45309' : '#1D4ED8';
+          g.strokeStyle =
+            language === 'de'
+              ? isDark
+                ? '#FBBF24'
+                : '#B45309'
+              : isDark
+                ? '#60A5FA'
+                : '#1D4ED8';
           g.beginPath();
 
           const sliceWidth = canvas.width / buffer.length;
@@ -355,24 +369,26 @@ export function PronunciationStudio({
                 setResult(null);
                 setEvalError('');
               }}
-              className={`text-left p-4 rounded-xl border bg-white transition-colors ${
+              className={`text-left p-4 rounded-xl border bg-white dark:bg-[#111827] transition-colors ${
                 isCurrent
-                  ? 'border-[#0F172A] ring-1 ring-[#0F172A]'
-                  : 'border-[#E2E7EE] hover:border-[#94A3B8]'
+                  ? 'border-[#0F172A] dark:border-[#60A5FA] ring-1 ring-[#0F172A] dark:ring-[#60A5FA]'
+                  : 'border-[#E2E7EE] dark:border-[#1F2937] hover:border-[#94A3B8] dark:hover:border-[#475569]'
               }`}
             >
               <div className="flex items-center gap-1.5 text-xs mb-1.5">
                 <span
                   className={`font-mono font-semibold ${
-                    drill.language === 'de' ? 'text-[#B45309]' : 'text-[#1D4ED8]'
+                    drill.language === 'de'
+                      ? 'text-[#B45309] dark:text-[#FBBF24]'
+                      : 'text-[#1D4ED8] dark:text-[#60A5FA]'
                   }`}
                 >
                   {drill.language === 'de' ? 'DE' : 'EN'}
                 </span>
-                <span aria-hidden="true" className="text-[#94A3B8]">·</span>
-                <span className="text-[#64748B] truncate">{drill.focus}</span>
+                <span aria-hidden="true" className="text-[#94A3B8] dark:text-[#64748B]">·</span>
+                <span className="text-[#64748B] dark:text-[#94A3B8] truncate">{drill.focus}</span>
               </div>
-              <p className="text-sm font-medium text-[#111827] line-clamp-2 leading-snug">
+              <p className="text-sm font-medium text-[#111827] dark:text-[#F8FAFC] line-clamp-2 leading-snug">
                 {drill.text}
               </p>
             </button>
@@ -381,24 +397,24 @@ export function PronunciationStudio({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 bg-white border border-[#E2E7EE] rounded-xl p-6 space-y-5">
+        <div className="lg:col-span-7 bg-white dark:bg-[#111827] border border-[#E2E7EE] dark:border-[#1F2937] rounded-xl p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="font-display text-xl font-semibold text-[#111827]">
+              <h2 className="font-display text-xl font-semibold text-[#111827] dark:text-[#F8FAFC]">
                 Speak &amp; Score Studio
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
                 Listen to native pacing, record your voice, and get AI phoneme-level coaching.
               </p>
             </div>
-            <div className="inline-flex items-center p-1 bg-[#EFF2F7] rounded-lg shrink-0 self-start">
+            <div className="inline-flex items-center p-1 bg-[#EFF2F7] dark:bg-[#1E293B] rounded-lg shrink-0 self-start">
               <button
                 type="button"
                 onClick={() => setLanguage('de')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   language === 'de'
-                    ? 'bg-white text-[#B45309] shadow-xs'
-                    : 'text-[#4B5563] hover:text-[#111827]'
+                    ? 'bg-white dark:bg-[#0F172A] text-[#B45309] dark:text-[#FBBF24] shadow-xs'
+                    : 'text-[#4B5563] dark:text-[#94A3B8] hover:text-[#111827] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 DE · Deutsch
@@ -408,8 +424,8 @@ export function PronunciationStudio({
                 onClick={() => setLanguage('en')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   language === 'en'
-                    ? 'bg-white text-[#1D4ED8] shadow-xs'
-                    : 'text-[#4B5563] hover:text-[#111827]'
+                    ? 'bg-white dark:bg-[#0F172A] text-[#1D4ED8] dark:text-[#60A5FA] shadow-xs'
+                    : 'text-[#4B5563] dark:text-[#94A3B8] hover:text-[#111827] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 EN · English
@@ -418,7 +434,7 @@ export function PronunciationStudio({
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="pron-target-input" className="block text-xs font-medium text-[#4B5563]">
+            <label htmlFor="pron-target-input" className="block text-xs font-medium text-[#4B5563] dark:text-[#CBD5E1]">
               Practice sentence ({language === 'de' ? 'Standard Deutsch' : 'English'})
             </label>
             <textarea
@@ -430,11 +446,11 @@ export function PronunciationStudio({
                 setActiveIpa('');
                 setActiveTranslation('');
               }}
-              className="w-full px-4 py-2.5 text-base font-medium text-[#111827] bg-[#F7F8FA] border border-[#E2E7EE] rounded-xl focus:bg-white focus:outline-none focus:border-[#1D4ED8] leading-relaxed"
+              className="w-full px-4 py-2.5 text-base font-medium text-[#111827] dark:text-[#F8FAFC] bg-[#F7F8FA] dark:bg-[#0F172A] border border-[#E2E7EE] dark:border-[#334155] rounded-xl focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none focus:border-[#1D4ED8] dark:focus:border-[#60A5FA] leading-relaxed"
             />
-            {activeIpa && <p className="font-mono text-xs text-[#64748B]">{activeIpa}</p>}
+            {activeIpa && <p className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">{activeIpa}</p>}
             {activeTranslation && (
-              <p className="text-xs text-[#4B5563]">Parallel: {activeTranslation}</p>
+              <p className="text-xs text-[#4B5563] dark:text-[#CBD5E1]">Parallel: {activeTranslation}</p>
             )}
           </div>
 
@@ -443,7 +459,7 @@ export function PronunciationStudio({
               type="button"
               onClick={() => handleReferencePlay(false)}
               disabled={ttsBusy !== null}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#111827] bg-[#EFF2F7] hover:bg-[#E2E7EE] disabled:opacity-60 rounded-lg whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#111827] dark:text-[#F1F5F9] bg-[#EFF2F7] dark:bg-[#1E293B] hover:bg-[#E2E7EE] dark:hover:bg-[#334155] disabled:opacity-60 rounded-lg whitespace-nowrap"
             >
               {ttsBusy === 'normal' ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -456,7 +472,7 @@ export function PronunciationStudio({
               type="button"
               onClick={() => handleReferencePlay(true)}
               disabled={ttsBusy !== null}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#374151] bg-white border border-[#E2E7EE] hover:border-[#94A3B8] disabled:opacity-60 rounded-lg whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#374151] dark:text-[#CBD5E1] bg-white dark:bg-[#0F172A] border border-[#E2E7EE] dark:border-[#334155] hover:border-[#94A3B8] dark:hover:border-[#60A5FA] disabled:opacity-60 rounded-lg whitespace-nowrap"
             >
               {ttsBusy === 'slow' ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -468,14 +484,14 @@ export function PronunciationStudio({
           </div>
 
           {ttsError && (
-            <p role="alert" className="text-xs text-[#B91C1C]">
+            <p role="alert" className="text-xs text-[#B91C1C] dark:text-[#F87171]">
               {ttsError}
             </p>
           )}
 
-          <div className="pt-4 border-t border-[#EEF1F5] space-y-3.5">
-            <div className="bg-[#F7F8FA] border border-[#E2E7EE] rounded-xl p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between text-xs text-[#64748B]">
+          <div className="pt-4 border-t border-[#EEF1F5] dark:border-[#1E293B] space-y-3.5">
+            <div className="bg-[#F7F8FA] dark:bg-[#0F172A] border border-[#E2E7EE] dark:border-[#1E293B] rounded-xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-[#94A3B8]">
                 <span>{isRecording ? 'Recording live microphone input…' : 'Voice capture waveform'}</span>
                 <span className="font-mono tabular-nums">
                   {String(Math.floor(recordSeconds / 60)).padStart(2, '0')}:
@@ -496,7 +512,7 @@ export function PronunciationStudio({
                 <button
                   type="button"
                   onClick={startRecording}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white dark:text-[#0F172A] bg-[#0F172A] dark:bg-[#F1F5F9] hover:bg-[#1E293B] dark:hover:bg-[#E2E8F0] rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Mic className="w-4 h-4" aria-hidden="true" />
                   Start Recording
@@ -520,7 +536,7 @@ export function PronunciationStudio({
                       const audio = new Audio(recordedUrl);
                       void audio.play();
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#111827] bg-[#EFF2F7] hover:bg-[#E2E7EE] rounded-lg whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#111827] dark:text-[#F1F5F9] bg-[#EFF2F7] dark:bg-[#1E293B] hover:bg-[#E2E7EE] dark:hover:bg-[#334155] rounded-lg whitespace-nowrap"
                   >
                     <Play className="w-4 h-4" aria-hidden="true" />
                     Replay Take
@@ -529,7 +545,7 @@ export function PronunciationStudio({
                     type="button"
                     onClick={handleEvaluateAudio}
                     disabled={evaluating}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 rounded-lg whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] disabled:opacity-60 rounded-lg whitespace-nowrap"
                   >
                     {evaluating ? (
                       <>
@@ -547,7 +563,7 @@ export function PronunciationStudio({
             {micError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 text-xs text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-3"
+                className="flex items-start gap-2 text-xs text-[#B45309] dark:text-[#FDE68A] bg-[#FFFBEB] dark:bg-[#451A03]/45 border border-[#FDE68A] dark:border-[#92400E] rounded-lg p-3"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{micError}</span>
@@ -558,7 +574,7 @@ export function PronunciationStudio({
               <button
                 type="button"
                 onClick={() => setShowTextDrill((prev) => !prev)}
-                className="text-xs font-medium text-[#4B5563] hover:text-[#111827] underline underline-offset-4"
+                className="text-xs font-medium text-[#4B5563] dark:text-[#94A3B8] hover:text-[#111827] dark:hover:text-[#F1F5F9] underline underline-offset-4"
               >
                 {showTextDrill
                   ? 'Hide text phonetic check'
@@ -567,7 +583,7 @@ export function PronunciationStudio({
 
               {showTextDrill && (
                 <form onSubmit={handleEvaluateTextDrill} className="mt-3 space-y-2.5">
-                  <label htmlFor="typed-phonetic-input" className="block text-xs font-medium text-[#4B5563]">
+                  <label htmlFor="typed-phonetic-input" className="block text-xs font-medium text-[#4B5563] dark:text-[#CBD5E1]">
                     Type how you would say or recall the sentence
                   </label>
                   <div className="flex flex-col sm:flex-row gap-2.5">
@@ -577,12 +593,12 @@ export function PronunciationStudio({
                       value={typedAttempt}
                       onChange={(e) => setTypedAttempt(e.target.value)}
                       placeholder="Type your spoken attempt…"
-                      className="flex-1 px-3.5 py-2 text-sm bg-[#F7F8FA] border border-[#E2E7EE] rounded-lg focus:bg-white focus:outline-none focus:border-[#1D4ED8]"
+                      className="flex-1 px-3.5 py-2 text-sm bg-[#F7F8FA] dark:bg-[#0F172A] border border-[#E2E7EE] dark:border-[#334155] rounded-lg text-[#111827] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none focus:border-[#1D4ED8] dark:focus:border-[#60A5FA]"
                     />
                     <button
                       type="submit"
                       disabled={evaluating}
-                      className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 rounded-lg whitespace-nowrap"
+                      className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] disabled:opacity-60 rounded-lg whitespace-nowrap"
                     >
                       {evaluating ? 'Checking…' : 'Check Phonetics'}
                     </button>
@@ -592,7 +608,7 @@ export function PronunciationStudio({
             </div>
 
             {evalError && (
-              <p role="alert" className="text-sm text-[#B91C1C] font-medium">
+              <p role="alert" className="text-sm text-[#B91C1C] dark:text-[#F87171] font-medium">
                 {evalError}
               </p>
             )}
@@ -600,36 +616,36 @@ export function PronunciationStudio({
         </div>
 
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white border border-[#E2E7EE] rounded-xl p-6 space-y-5">
-            <h3 className="font-display text-lg font-semibold text-[#111827]">
+          <div className="bg-white dark:bg-[#111827] border border-[#E2E7EE] dark:border-[#1F2937] rounded-xl p-6 space-y-5">
+            <h3 className="font-display text-lg font-semibold text-[#111827] dark:text-[#F8FAFC]">
               AI Pronunciation Assessment
             </h3>
 
             {!result ? (
               <div className="py-8 text-center space-y-2">
-                <p className="text-sm font-medium text-[#374151]">
+                <p className="text-sm font-medium text-[#374151] dark:text-[#CBD5E1]">
                   Ready to evaluate your {language === 'de' ? 'Deutsch' : 'English'} speech
                 </p>
-                <p className="text-xs text-[#64748B] max-w-xs mx-auto leading-relaxed">
+                <p className="text-xs text-[#64748B] dark:text-[#94A3B8] max-w-xs mx-auto leading-relaxed">
                   Record your voice and click Score My Pronunciation for accuracy, fluency, intonation, and word-by-word IPA feedback.
                 </p>
               </div>
             ) : (
               <div className="space-y-5">
-                <div className="flex items-end justify-between gap-4 pb-4 border-b border-[#EEF1F5]">
+                <div className="flex items-end justify-between gap-4 pb-4 border-b border-[#EEF1F5] dark:border-[#1E293B]">
                   <div>
-                    <p className="text-xs font-medium text-[#64748B]">Overall Score</p>
-                    <p className="font-display text-5xl font-bold text-[#111827] tabular-nums mt-1">
+                    <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Overall Score</p>
+                    <p className="font-display text-5xl font-bold text-[#111827] dark:text-[#F8FAFC] tabular-nums mt-1">
                       {result.overallScore}
-                      <span className="text-lg font-normal text-[#94A3B8]">/100</span>
+                      <span className="text-lg font-normal text-[#94A3B8] dark:text-[#64748B]">/100</span>
                     </p>
                   </div>
                   {scoreBand && (
                     <div className="text-right">
-                      <p className="text-sm font-semibold text-[#111827]">
+                      <p className="text-sm font-semibold text-[#111827] dark:text-[#F8FAFC]">
                         {scoreBand.symbol} {scoreBand.label}
                       </p>
-                      <p className="font-mono text-xs text-[#64748B]">
+                      <p className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
                         {language === 'de' ? 'DE · Hochdeutsch' : 'EN · English'}
                       </p>
                     </div>
@@ -644,14 +660,14 @@ export function PronunciationStudio({
                   ].map((metric) => (
                     <div key={metric.label} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#374151]">{metric.label}</span>
-                        <span className="font-mono tabular-nums text-[#111827]">
+                        <span className="font-medium text-[#374151] dark:text-[#CBD5E1]">{metric.label}</span>
+                        <span className="font-mono tabular-nums text-[#111827] dark:text-[#F8FAFC]">
                           {metric.value}%
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-[#EFF2F7] rounded-full overflow-hidden">
+                      <div className="h-2 w-full bg-[#EFF2F7] dark:bg-[#1E293B] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#1D4ED8] rounded-full"
+                          className="h-full bg-[#1D4ED8] dark:bg-[#3B82F6] rounded-full"
                           style={{ width: `${Math.max(4, Math.min(100, metric.value))}%` }}
                         />
                       </div>
@@ -659,34 +675,34 @@ export function PronunciationStudio({
                   ))}
                 </div>
 
-                <div className="space-y-1.5 pt-3 border-t border-[#EEF1F5]">
-                  <p className="text-xs font-semibold text-[#64748B]">Heard Transcript</p>
-                  <p className="text-sm font-medium text-[#111827]">
+                <div className="space-y-1.5 pt-3 border-t border-[#EEF1F5] dark:border-[#1E293B]">
+                  <p className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">Heard Transcript</p>
+                  <p className="text-sm font-medium text-[#111827] dark:text-[#F8FAFC]">
                     “{result.spokenTranscript || '—'}”
                   </p>
-                  <p className="text-sm text-[#4B5563] leading-relaxed">
+                  <p className="text-sm text-[#4B5563] dark:text-[#CBD5E1] leading-relaxed">
                     {result.feedbackSummary}
                   </p>
                 </div>
 
                 {result.words?.length > 0 && (
-                  <div className="space-y-2 pt-3 border-t border-[#EEF1F5]">
-                    <p className="text-xs font-semibold text-[#64748B]">Word-by-Word IPA Check</p>
-                    <div className="divide-y divide-[#F1F5F9]">
+                  <div className="space-y-2 pt-3 border-t border-[#EEF1F5] dark:border-[#1E293B]">
+                    <p className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">Word-by-Word IPA Check</p>
+                    <div className="divide-y divide-[#F1F5F9] dark:divide-[#1E293B]">
                       {result.words.map((w, idx) => (
                         <div key={idx} className="py-2 text-xs flex items-start justify-between gap-3">
                           <div>
-                            <span className="font-semibold text-[#111827]">{w.word}</span>{' '}
-                            <span className="font-mono text-[#64748B]">{w.targetIpa}</span>
-                            {w.tip && <p className="text-[#4B5563] mt-0.5">{w.tip}</p>}
+                            <span className="font-semibold text-[#111827] dark:text-[#F8FAFC]">{w.word}</span>{' '}
+                            <span className="font-mono text-[#64748B] dark:text-[#94A3B8]">{w.targetIpa}</span>
+                            {w.tip && <p className="text-[#4B5563] dark:text-[#CBD5E1] mt-0.5">{w.tip}</p>}
                           </div>
                           <span
                             className={`font-mono shrink-0 ${
                               w.status === 'correct'
-                                ? 'text-[#047857]'
+                                ? 'text-[#047857] dark:text-[#34D399]'
                                 : w.status === 'needs_work'
-                                  ? 'text-[#B45309]'
-                                  : 'text-[#B91C1C]'
+                                  ? 'text-[#B45309] dark:text-[#FBBF24]'
+                                  : 'text-[#B91C1C] dark:text-[#F87171]'
                             }`}
                           >
                             {w.status === 'correct'
@@ -702,9 +718,9 @@ export function PronunciationStudio({
                 )}
 
                 {result.articulationTips?.length > 0 && (
-                  <div className="space-y-2 pt-3 border-t border-[#EEF1F5]">
-                    <p className="text-xs font-semibold text-[#64748B]">Articulation Coaching</p>
-                    <ul className="list-disc pl-4 space-y-1 text-xs text-[#374151] leading-relaxed">
+                  <div className="space-y-2 pt-3 border-t border-[#EEF1F5] dark:border-[#1E293B]">
+                    <p className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">Articulation Coaching</p>
+                    <ul className="list-disc pl-4 space-y-1 text-xs text-[#374151] dark:text-[#CBD5E1] leading-relaxed">
                       {result.articulationTips.map((tip, i) => (
                         <li key={i}>{tip}</li>
                       ))}
@@ -713,8 +729,8 @@ export function PronunciationStudio({
                 )}
 
                 {result.bridgeComparison && (
-                  <div className="pt-3 border-t border-[#EEF1F5] text-xs text-[#4B5563] leading-relaxed">
-                    <strong className="text-[#111827]">EN ↔ DE Sound Bridge:</strong>{' '}
+                  <div className="pt-3 border-t border-[#EEF1F5] dark:border-[#1E293B] text-xs text-[#4B5563] dark:text-[#CBD5E1] leading-relaxed">
+                    <strong className="text-[#111827] dark:text-[#F8FAFC]">EN ↔ DE Sound Bridge:</strong>{' '}
                     {result.bridgeComparison}
                   </div>
                 )}
@@ -722,41 +738,43 @@ export function PronunciationStudio({
             )}
           </div>
 
-          <div className="bg-white border border-[#E2E7EE] rounded-xl p-6 space-y-4">
+          <div className="bg-white dark:bg-[#111827] border border-[#E2E7EE] dark:border-[#1F2937] rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-semibold text-[#111827]">
+              <h3 className="font-display text-base font-semibold text-[#111827] dark:text-[#F8FAFC]">
                 Recent Practice ({history.length})
               </h3>
               {history.length > 0 && (
-                <span className="font-mono text-xs text-[#4B5563] tabular-nums">
+                <span className="font-mono text-xs text-[#4B5563] dark:text-[#CBD5E1] tabular-nums">
                   Avg {averageScore}/100
                 </span>
               )}
             </div>
             {history.length === 0 ? (
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                 Your scored attempts will appear here so you can track accuracy over time.
               </p>
             ) : (
-              <div className="divide-y divide-[#F1F5F9]">
+              <div className="divide-y divide-[#F1F5F9] dark:divide-[#1E293B]">
                 {history.slice(0, 6).map((item) => (
                   <div key={item.id} className="py-2.5 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-[#111827] truncate">
+                      <p className="text-xs font-medium text-[#111827] dark:text-[#F8FAFC] truncate">
                         <span
                           className={`font-mono mr-1.5 ${
-                            item.language === 'de' ? 'text-[#B45309]' : 'text-[#1D4ED8]'
+                            item.language === 'de'
+                              ? 'text-[#B45309] dark:text-[#FBBF24]'
+                              : 'text-[#1D4ED8] dark:text-[#60A5FA]'
                           }`}
                         >
                           {item.language.toUpperCase()}
                         </span>
                         {item.targetText}
                       </p>
-                      <p className="text-xs text-[#64748B] truncate mt-0.5">
+                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] truncate mt-0.5">
                         {item.feedbackSummary}
                       </p>
                     </div>
-                    <span className="font-mono text-sm font-semibold text-[#111827] tabular-nums shrink-0">
+                    <span className="font-mono text-sm font-semibold text-[#111827] dark:text-[#F8FAFC] tabular-nums shrink-0">
                       {item.overallScore}
                     </span>
                   </div>

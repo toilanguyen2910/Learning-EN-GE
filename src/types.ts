@@ -5,7 +5,14 @@ export type FlashcardStatus = 'new' | 'learning' | 'mastered';
 export type ReviewRating = 'again' | 'hard' | 'good' | 'easy';
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 export type TutorPersona = 'grammar-coach' | 'berlin-cafe' | 'london-colleague';
-export type StudioTab = 'dialogues' | 'flashcards' | 'pronunciation' | 'tutor';
+export type StudioTab = 'courses' | 'dialogues' | 'grammar' | 'flashcards' | 'speak';
+export type SpeakSubTab = 'pronunciation' | 'tutor';
+
+export interface LocalizedText {
+  vi: string;
+  en: string;
+  de: string;
+}
 
 export interface DialogueLine {
   id: string;
@@ -15,11 +22,7 @@ export interface DialogueLine {
   ipaEn: string;
   ipaDe: string;
   grammarTag: string;
-  quickGrammarNote: {
-    vi: string;
-    en: string;
-    de: string;
-  };
+  quickGrammarNote: LocalizedText;
   bridgePair: string;
 }
 
@@ -31,11 +34,7 @@ export interface BilingualDialogue {
   cityContext: string;
   cefrLevel: CefrLevel;
   imageUrl?: string;
-  culturalTip: {
-    vi: string;
-    en: string;
-    de: string;
-  };
+  culturalTip: LocalizedText;
   lines: DialogueLine[];
   isCustom?: boolean;
 }
@@ -121,4 +120,60 @@ export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
   createdAtMs: number;
+}
+
+export interface CourseLesson {
+  id: string;
+  cefrLevel: 'A1' | 'A2' | 'B1' | 'B2';
+  unitNumber: number;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  estimatedMinutes: number;
+  keyVocab: Array<{ de: string; en: string; note: string }>;
+  grammarSpotlight: LocalizedText;
+  linkedDialogueId?: string;
+  linkedGrammarModuleId: string;
+  linkedFlashcardCategory: string;
+  quickCheck: {
+    question: LocalizedText;
+    options: string[];
+    correctIndex: number;
+    explanation: LocalizedText;
+  };
+}
+
+export interface GrammarTableRow {
+  label: string;
+  german: string;
+  english: string;
+  exampleDe: string;
+  exampleEn: string;
+}
+
+export interface GrammarQuizQuestion {
+  id: string;
+  prompt: LocalizedText;
+  sentenceDe?: string;
+  sentenceEn?: string;
+  options: string[];
+  correctIndex: number;
+  explanation: LocalizedText;
+}
+
+export interface GrammarModule {
+  id: string;
+  cefrRange: string;
+  title: LocalizedText;
+  tagline: LocalizedText;
+  overview: LocalizedText;
+  tableHeaders: [string, string, string, string];
+  rows: GrammarTableRow[];
+  proTip: LocalizedText;
+  questions: GrammarQuizQuestion[];
+}
+
+export interface LessonProgressRecord {
+  lessonId: string;
+  bestScore: number;
+  completedAtMs: number;
 }

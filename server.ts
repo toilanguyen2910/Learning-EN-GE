@@ -5,9 +5,11 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
+  getUserLessonProgress,
   getUserStudySnapshot,
   recordSqlStudyActivity,
   updateSqlDailyGoal,
+  upsertSqlLessonProgress,
 } from './src/db/studyStats.ts';
 import {
   DATE_KEY_PATTERN,
@@ -654,6 +656,148 @@ app.patch('/api/study-stats/goal', requireAuth, async (req: AuthRequest, res) =>
     console.error('Failed to update daily goal:', error);
     const message =
       error instanceof Error ? error.message : 'Unable to update daily study goal.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+// 8. AI Comparative Grammar Quiz Generator (gemini-4-hydrogen)
+app.post('/api/gemini/grammar-quiz', async (req, res) => {
+  try {
+    const { moduleTitle, cefrRange, explanationLang } = req.body as {
+      moduleTitle?: string;
+      cefrRange?: string;
+      explanationLang?: 'vi' | 'en' | 'de';
+    };
+
+    if (!moduleTitle || typeof moduleTitle !== 'string' || !moduleTitle.trim()) {
+      return res.status(400).json({ error: 'A grammar topic title is required.' });
+    }
+
+    const safeTopic = moduleTitle.trim().slice(0, 140);
+    const safeCefr = typeof cefrRange === 'string' ? cefrRange.trim().slice(0, 24) : 'A2 - B1';
+    const targetExplain = explanationLangLabel(explanationLang);
+
+    const prompt = `You are a bilingual English and German (Deutsch) linguist creating a short interactive quiz.
+Topic: "${safeTopic}" (CEFR ${safeCefr}).
+Create exactly 3 distinct, practical multiple-choice questions that test real English <-> German structural mastery on this topic.
+Rules:
+- Write the question prompt and concise explanation in ${targetExplain}.
+- Keep German/English example sentences and all 4 answer options crisp and unambiguous.
+- Exactly 4 options per question; correctIndex must be an integer 0, 1, 2, or 3.`;
+
+    const response = await aiClient().models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+      config: {
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            questions: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  prompt: { type: Type.STRING },
+                  sentenceDe: { type: Type.STRING },
+                  sentenceEn: { type: Type.STRING },
+                  options: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  correctIndex: { type: Type.INTEGER },
+                  explanation: { type: Type.STRING },
+                },
+                required: ['prompt', 'options', 'correctIndex', 'explanation'],
+              },
+            },
+          },
+          required: ['questions'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse((response.text ?? '{"questions":[]}').trim()) as {
+      questions?: Array<{
+        prompt: string;
+        sentenceDe?: string;
+        sentenceEn?: string;
+        options: string[];
+        correctIndex: number;
+        explanation: string;
+      }>;
+    };
+
+    const sanitized = (parsed.questions || [])
+      .filter((q) => Array.isArray(q.options) && q.options.length >= 2)
+      .slice(0, 3)
+      .map((q, idx) => ({
+        id: `ai-q-${Date.now()}-${idx}`,
+        prompt: String(q.prompt || ''),
+        sentenceDe: q.sentenceDe ? String(q.sentenceDe) : undefined,
+        sentenceEn: q.sentenceEn ? String(q.sentenceEn) : undefined,
+        options: q.options.slice(0, 4).map((o) => String(o)),
+        correctIndex: Math.max(0, Math.min(q.options.length - 1, Math.round(q.correctIndex || 0))),
+        explanation: String(q.explanation || ''),
+      }));
+
+    return res.json({ questions: sanitized });
+  } catch (err) {
+    const formatted = formatGeminiError(err);
+    return res.status(formatted.status).json({ error: formatted.message });
+  }
+});
+
+// 9. Cloud SQL Course Lesson Progress Routes (Firebase Auth protected)
+const LESSON_ID_PATTERN = /^[a-z0-9-]{2,80}$/;
+
+app.get('/api/progress', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    const displayName = typeof req.user!.name === 'string' ? req.user!.name : undefined;
+    const lessons = await getUserLessonProgress(uid, email, displayName);
+    return res.json({ lessons });
+  } catch (error: unknown) {
+    console.error('Failed to fetch lesson progress:', error);
+    const message =
+      error instanceof Error ? error.message : 'Unable to load lesson progress.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+app.post('/api/progress/lesson', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { lessonId, score } = req.body as {
+      lessonId?: unknown;
+      score?: unknown;
+    };
+
+    if (typeof lessonId !== 'string' || !LESSON_ID_PATTERN.test(lessonId.trim())) {
+      return res.status(400).json({ error: 'A valid lessonId is required.' });
+    }
+    const parsedScore =
+      typeof score === 'number' && Number.isFinite(score)
+        ? Math.max(0, Math.min(100, Math.round(score)))
+        : 100;
+
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    const displayName = typeof req.user!.name === 'string' ? req.user!.name : undefined;
+
+    const lessons = await upsertSqlLessonProgress({
+      uid,
+      email,
+      displayName,
+      lessonId: lessonId.trim(),
+      score: parsedScore,
+    });
+    return res.json({ lessons });
+  } catch (error: unknown) {
+    console.error('Failed to save lesson progress:', error);
+    const message =
+      error instanceof Error ? error.message : 'Unable to save lesson progress.';
     return res.status(500).json({ error: message });
   }
 });

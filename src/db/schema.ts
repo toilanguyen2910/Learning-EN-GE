@@ -42,13 +42,40 @@ export const dailyStudyLogs = pgTable(
   }),
 );
 
+export const lessonProgress = pgTable(
+  'lesson_progress',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    lessonId: text('lesson_id').notNull(),
+    bestScore: integer('best_score').notNull().default(100),
+    completedAt: timestamp('completed_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    userLessonUnique: uniqueIndex('lesson_progress_user_lesson_idx').on(
+      table.userId,
+      table.lessonId,
+    ),
+  }),
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   dailyStudyLogs: many(dailyStudyLogs),
+  lessonProgress: many(lessonProgress),
 }));
 
 export const dailyStudyLogsRelations = relations(dailyStudyLogs, ({ one }) => ({
   user: one(users, {
     fields: [dailyStudyLogs.userId],
+    references: [users.id],
+  }),
+}));
+
+export const lessonProgressRelations = relations(lessonProgress, ({ one }) => ({
+  user: one(users, {
+    fields: [lessonProgress.userId],
     references: [users.id],
   }),
 }));

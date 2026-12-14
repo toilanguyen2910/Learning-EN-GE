@@ -21,8 +21,29 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem('bb_theme_v1');
+          var cleaned = raw ? raw.trim().replace(/^"+|"+$/g, '').toLowerCase() : '';
+          var isDark =
+            cleaned === 'dark' ||
+            (cleaned !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+            document.documentElement.dataset.theme = 'dark';
+          } else {
+            document.documentElement.style.colorScheme = 'light';
+            document.documentElement.dataset.theme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F7F8FA] text-[#111827] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#111827]">
+  <body class="bg-[#F7F8FA] text-[#111827] dark:bg-[#0B1120] dark:text-[#F1F5F9] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#111827] dark:selection:bg-[#3B82F6]/30 dark:selection:text-[#F8FAFC] transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

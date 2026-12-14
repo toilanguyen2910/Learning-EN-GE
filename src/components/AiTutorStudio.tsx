@@ -23,7 +23,7 @@ const PERSONAS: Array<{
     id: 'grammar-coach',
     name: 'Clara',
     role: 'Comparative EN ↔ DE Grammar Coach',
-    accent: 'text-[#111827]',
+    accent: 'text-[#111827] dark:text-[#F8FAFC]',
     intro:
       'Ask me anything comparing English and German grammar — Akkusativ vs Dativ, V2 word order, separable verbs, or false friends.',
     starters: [
@@ -36,7 +36,7 @@ const PERSONAS: Array<{
     id: 'berlin-cafe',
     name: 'Lukas',
     role: 'Berlin Café Partner (Deutsch + EN)',
-    accent: 'text-[#B45309]',
+    accent: 'text-[#B45309] dark:text-[#FBBF24]',
     intro:
       'Guten Tag! Lass uns auf Deutsch plaudern — ich antworte natürlich auf Deutsch mit englischer Brücke und sanften Korrekturen.',
     starters: [
@@ -49,7 +49,7 @@ const PERSONAS: Array<{
     id: 'london-colleague',
     name: 'Hannah',
     role: 'London Colleague (English + DE)',
-    accent: 'text-[#1D4ED8]',
+    accent: 'text-[#1D4ED8] dark:text-[#60A5FA]',
     intro:
       'Hi there! Let’s practice natural everyday and workplace English while mapping tricky idioms straight back to Deutsch.',
     starters: [
@@ -138,8 +138,8 @@ export function AiTutorStudio({
   return (
     <section aria-label="Bilingual AI Tutor Chat" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <aside className="lg:col-span-4 space-y-5">
-        <div className="bg-white border border-[#E2E7EE] rounded-xl p-5 space-y-3">
-          <h2 className="font-display text-lg font-semibold text-[#111827]">
+        <div className="bg-white dark:bg-[#111827] border border-[#E2E7EE] dark:border-[#1F2937] rounded-xl p-5 space-y-3">
+          <h2 className="font-display text-lg font-semibold text-[#111827] dark:text-[#F8FAFC]">
             Choose Your Tutor
           </h2>
           <div className="space-y-2">
@@ -156,20 +156,20 @@ export function AiTutorStudio({
                   aria-pressed={selected}
                   className={`w-full text-left p-3.5 rounded-lg border transition-colors ${
                     selected
-                      ? 'border-[#0F172A] bg-[#F8FAFC]'
-                      : 'border-[#E2E7EE] bg-white hover:border-[#94A3B8]'
+                      ? 'border-[#0F172A] dark:border-[#60A5FA] bg-[#F8FAFC] dark:bg-[#0F172A]'
+                      : 'border-[#E2E7EE] dark:border-[#1F2937] bg-white dark:bg-[#111827] hover:border-[#94A3B8] dark:hover:border-[#475569]'
                   }`}
                 >
                   <p className={`font-display text-sm font-semibold ${p.accent}`}>{p.name}</p>
-                  <p className="text-xs text-[#4B5563] mt-0.5">{p.role}</p>
+                  <p className="text-xs text-[#4B5563] dark:text-[#CBD5E1] mt-0.5">{p.role}</p>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="bg-white border border-[#E2E7EE] rounded-xl p-5 space-y-3">
-          <h3 className="text-xs font-semibold text-[#64748B]">Suggested Starters</h3>
+        <div className="bg-white dark:bg-[#111827] border border-[#E2E7EE] dark:border-[#1F2937] rounded-xl p-5 space-y-3">
+          <h3 className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">Suggested Starters</h3>
           <div className="space-y-2">
             {activePersona.starters.map((prompt, idx) => (
               <button
@@ -177,7 +177,7 @@ export function AiTutorStudio({
                 type="button"
                 disabled={sending}
                 onClick={() => handleSend(prompt)}
-                className="w-full text-left text-xs text-[#374151] hover:text-[#111827] bg-[#F7F8FA] hover:bg-[#EFF2F7] p-3 rounded-lg transition-colors leading-relaxed"
+                className="w-full text-left text-xs text-[#374151] dark:text-[#CBD5E1] hover:text-[#111827] dark:hover:text-[#F8FAFC] bg-[#F7F8FA] dark:bg-[#0F172A] hover:bg-[#EFF2F7] dark:hover:bg-[#1E293B] p-3 rounded-lg transition-colors leading-relaxed"
               >
                 {prompt}
               </button>
@@ -186,13 +186,13 @@ export function AiTutorStudio({
         </div>
       </aside>
 
-      <div className="lg:col-span-8 bg-white border border-[#E2E7EE] rounded-xl flex flex-col h-[620px] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E7EE] flex items-center justify-between gap-4">
+      <div className="lg:col-span-8 bg-white dark:bg-[#111827] border border-[#E2E7EE] dark:border-[#1F2937] rounded-xl flex flex-col h-[620px] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E7EE] dark:border-[#1E293B] flex items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-base font-semibold text-[#111827]">
+            <h2 className="font-display text-base font-semibold text-[#111827] dark:text-[#F8FAFC]">
               {activePersona.name} · {activePersona.role}
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
               Multi-turn conversation memory active
             </p>
           </div>
@@ -201,7 +201,7 @@ export function AiTutorStudio({
               type="button"
               onClick={() => onClearPersonaHistory(persona)}
               aria-label={`Clear chat history with ${activePersona.name}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#64748B] hover:text-[#DC2626] rounded-md"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hover:text-[#DC2626] dark:hover:text-[#F87171] rounded-md"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               Clear Thread
@@ -210,9 +210,9 @@ export function AiTutorStudio({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          <div className="max-w-[85%] bg-[#F7F8FA] border border-[#E2E7EE] rounded-xl p-4 space-y-1">
-            <p className="text-xs font-semibold text-[#64748B]">{activePersona.name}</p>
-            <p className="text-sm text-[#374151] leading-relaxed">{activePersona.intro}</p>
+          <div className="max-w-[85%] bg-[#F7F8FA] dark:bg-[#0F172A] border border-[#E2E7EE] dark:border-[#1E293B] rounded-xl p-4 space-y-1">
+            <p className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">{activePersona.name}</p>
+            <p className="text-sm text-[#374151] dark:text-[#CBD5E1] leading-relaxed">{activePersona.intro}</p>
           </div>
 
           {messages.map((turn) => (
@@ -223,8 +223,8 @@ export function AiTutorStudio({
               <div
                 className={`max-w-[88%] rounded-xl p-4 space-y-2 ${
                   turn.role === 'user'
-                    ? 'bg-[#0F172A] text-white'
-                    : 'bg-[#F7F8FA] border border-[#E2E7EE] text-[#111827]'
+                    ? 'bg-[#0F172A] dark:bg-[#2563EB] text-white'
+                    : 'bg-[#F7F8FA] dark:bg-[#0F172A] border border-[#E2E7EE] dark:border-[#1E293B] text-[#111827] dark:text-[#F1F5F9]'
                 }`}
               >
                 {turn.role === 'user' ? (
@@ -232,7 +232,7 @@ export function AiTutorStudio({
                 ) : (
                   <>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-xs font-semibold text-[#64748B]">
+                      <span className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
                         {activePersona.name}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -241,7 +241,7 @@ export function AiTutorStudio({
                           onClick={() => handleSpeakTurn(turn, 'de')}
                           disabled={ttsBusyId === `${turn.id}-de`}
                           aria-label="Listen to reply in German voice"
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#B45309] hover:bg-[#FFFBEB] rounded"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#451A03]/50 rounded"
                         >
                           <Volume2 className="w-3 h-3" aria-hidden="true" />
                           DE
@@ -251,7 +251,7 @@ export function AiTutorStudio({
                           onClick={() => handleSpeakTurn(turn, 'en')}
                           disabled={ttsBusyId === `${turn.id}-en`}
                           aria-label="Listen to reply in English voice"
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#1D4ED8] hover:bg-[#EFF6FF] rounded"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/40 rounded"
                         >
                           <Volume2 className="w-3 h-3" aria-hidden="true" />
                           EN
@@ -266,7 +266,7 @@ export function AiTutorStudio({
           ))}
 
           {sending && (
-            <div className="flex items-center gap-2 text-xs text-[#64748B]">
+            <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               <span>{activePersona.name} is composing a bilingual reply…</span>
             </div>
@@ -279,10 +279,10 @@ export function AiTutorStudio({
             e.preventDefault();
             void handleSend();
           }}
-          className="p-4 border-t border-[#E2E7EE] bg-white space-y-2"
+          className="p-4 border-t border-[#E2E7EE] dark:border-[#1E293B] bg-white dark:bg-[#111827] space-y-2"
         >
           {error && (
-            <p role="alert" className="text-xs text-[#B91C1C]">
+            <p role="alert" className="text-xs text-[#B91C1C] dark:text-[#F87171]">
               {error}
             </p>
           )}
@@ -302,13 +302,13 @@ export function AiTutorStudio({
                 }
               }}
               placeholder={`Ask ${activePersona.name} in English, Deutsch, or Tiếng Việt…`}
-              className="flex-1 resize-none px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-[#E2E7EE] rounded-lg text-[#111827] placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#1D4ED8]"
+              className="flex-1 resize-none px-3.5 py-2.5 text-sm bg-[#F7F8FA] dark:bg-[#0F172A] border border-[#E2E7EE] dark:border-[#334155] rounded-lg text-[#111827] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none focus:border-[#1D4ED8] dark:focus:border-[#60A5FA]"
             />
             <button
               type="submit"
               disabled={sending}
               aria-label="Send message to AI tutor"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 h-[44px]"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white dark:text-[#0F172A] bg-[#0F172A] dark:bg-[#F1F5F9] hover:bg-[#1E293B] dark:hover:bg-[#E2E8F0] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 h-[44px]"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
               Send

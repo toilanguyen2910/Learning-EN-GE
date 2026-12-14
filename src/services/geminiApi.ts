@@ -4,6 +4,7 @@ import type {
   DeepGrammarAnalysis,
   ExplanationLang,
   GermanGender,
+  GrammarQuizQuestion,
   PracticeLang,
   PronunciationEvaluation,
   TutorPersona,
@@ -175,3 +176,32 @@ export async function sendTutorChat(params: {
   const res = await postJson<{ reply: string }>('/api/gemini/chat', params);
   return res.reply || '';
 }
+
+export async function generateAiGrammarQuiz(params: {
+  moduleTitle: string;
+  cefrRange: string;
+  explanationLang: ExplanationLang;
+}): Promise<GrammarQuizQuestion[]> {
+  const res = await postJson<{
+    questions: Array<{
+      id: string;
+      prompt: string;
+      sentenceDe?: string;
+      sentenceEn?: string;
+      options: string[];
+      correctIndex: number;
+      explanation: string;
+    }>;
+  }>('/api/gemini/grammar-quiz', params);
+
+  return (res.questions || []).map((q) => ({
+    id: q.id,
+    prompt: { vi: q.prompt, en: q.prompt, de: q.prompt },
+    sentenceDe: q.sentenceDe,
+    sentenceEn: q.sentenceEn,
+    options: q.options,
+    correctIndex: q.correctIndex,
+    explanation: { vi: q.explanation, en: q.explanation, de: q.explanation },
+  }));
+}
+

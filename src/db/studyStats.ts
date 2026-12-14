@@ -1,7 +1,8 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from './index.ts';
-import { dailyStudyLogs, users } from './schema.ts';
+import { dailyStudyLogs, lessonProgress, users } from './schema.ts';
 import type { DailyStudyLog, StudyActivityType } from '../utils/studyStats.ts';
+import type { LessonProgressRecord } from '../types.ts';
 
 export async function getOrCreateSqlUser(
   uid: string,
@@ -139,3 +140,67 @@ export async function updateSqlDailyGoal(params: {
 
   return getUserStudySnapshot(params.uid, params.email, params.displayName);
 }
+
+export async function getUserLessonProgress(
+  uid: string,
+  email: string,
+  displayName?: string,
+): Promise<LessonProgressRecord[]> {
+  const userRow = await getOrCreateSqlUser(uid, email, displayName);
+  try {
+    const rows = await db
+      .select({
+        lessonId: lessonProgress.lessonId,
+        bestScore: lessonProgress.bestScore,
+        completedAt: lessonProgress.completedAt,
+      })
+      .from(lessonProgress)
+      .where(eq(lessonProgress.userId, userRow.id))
+      .orderBy(desc(lessonProgress.completedAt));
+
+    return rows.map((row) => ({
+      lessonId: row.lessonId,
+      bestScore: row.bestScore,
+      completedAtMs: row.completedAt.getTime(),
+    }));
+  } catch (error) {
+    console.error('Database lesson progress fetch failed:', error);
+    throw new Error('Database query failed. Please try again later.', { cause: error });
+  }
+}
+
+export async function upsertSqlLessonProgress(params: {
+  uid: string;
+  email: string;
+  displayName?: string;
+  lessonId: string;
+  score: number;
+}): Promise<LessonProgressRecord[]> {
+  const userRow = await getOrCreateSqlUser(params.uid, params.email, params.displayName);
+  const boundedScore = Math.max(0, Math.min(100, Math.round(params.score)));
+  const safeLessonId = params.lessonId.trim().slice(0, 80);
+
+  try {
+    await db
+      .insert(lessonProgress)
+      .values({
+        userId: userRow.id,
+        lessonId: safeLessonId,
+        bestScore: boundedScore,
+        completedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: [lessonProgress.userId, lessonProgress.lessonId],
+        set: {
+          bestScore: sql`GREATEST(${lessonProgress.bestScore}, ${boundedScore})`,
+          completedAt: new Date(),
+        },
+      });
+  } catch (error) {
+    console.error('Database lesson progress upsert failed:', error);
+    throw new Error('Database query failed. Please try again later.', { cause: error });
+  }
+
+  return getUserLessonProgress(params.uid, params.email, params.displayName);
+}
+

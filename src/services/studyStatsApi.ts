@@ -1,5 +1,6 @@
 import { authFetch } from './firebase';
 import type { DailyStudyLog, StudyActivityType } from '../utils/studyStats';
+import type { LessonProgressRecord } from '../types';
 
 export interface CloudStudySnapshot {
   dailyGoal: number;
@@ -38,3 +39,22 @@ export async function updateCloudDailyGoal(dailyGoal: number): Promise<CloudStud
   });
   return parseJsonOrThrow<CloudStudySnapshot>(res);
 }
+
+export async function fetchCloudLessonProgress(): Promise<LessonProgressRecord[]> {
+  const res = await authFetch('/api/progress', { method: 'GET' });
+  const data = await parseJsonOrThrow<{ lessons: LessonProgressRecord[] }>(res);
+  return data.lessons || [];
+}
+
+export async function saveCloudLessonProgress(
+  lessonId: string,
+  score: number,
+): Promise<LessonProgressRecord[]> {
+  const res = await authFetch('/api/progress/lesson', {
+    method: 'POST',
+    body: JSON.stringify({ lessonId, score }),
+  });
+  const data = await parseJsonOrThrow<{ lessons: LessonProgressRecord[] }>(res);
+  return data.lessons || [];
+}
+
