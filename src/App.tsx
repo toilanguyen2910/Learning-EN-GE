@@ -40,6 +40,19 @@ import { DialogueStudio } from './components/DialogueStudio';
 import { FlashcardStudio } from './components/FlashcardStudio';
 import { PronunciationStudio } from './components/PronunciationStudio';
 import { AiTutorStudio } from './components/AiTutorStudio';
+import { StudyStatsWidget } from './components/StudyStatsWidget';
+import {
+  applyStudyActivity,
+  createSeedStudyLogs,
+  toLocalDateKey,
+  type DailyStudyLog,
+  type StudyActivityType,
+} from './utils/studyStats';
+import {
+  fetchCloudStudyStats,
+  logCloudStudyActivity,
+  updateCloudDailyGoal,
+} from './services/studyStatsApi';
 
 const LS_KEYS = {
   cards: 'bb_flashcards_v1',
@@ -47,6 +60,8 @@ const LS_KEYS = {
   dialogues: 'bb_custom_dialogues_v1',
   chat: 'bb_chat_v1',
   lang: 'bb_explain_lang_v1',
+  studyLogs: 'bb_study_logs_v1',
+  dailyGoal: 'bb_daily_goal_v1',
 };
 
 function readLocal<T>(key: string, fallback: T): T {
@@ -91,6 +106,14 @@ export default function App() {
     language: PracticeLang;
   } | null>(null);
 
+  const [studyLogs, setStudyLogs] = useState<DailyStudyLog[]>(() =>
+    readLocal<DailyStudyLog[]>(LS_KEYS.studyLogs, createSeedStudyLogs()),
+  );
+  const [dailyGoal, setDailyGoal] = useState<number>(() =>
+    readLocal<number>(LS_KEYS.dailyGoal, 15),
+  );
+  const [statsError, setStatsError] = useState('');
+
   const allDialogues = useMemo(
     () => [...customDialogues, ...SEED_DIALOGUES],
     [customDialogues],
@@ -105,10 +128,20 @@ export default function App() {
       window.localStorage.setItem(LS_KEYS.history, JSON.stringify(pronHistory));
       window.localStorage.setItem(LS_KEYS.dialogues, JSON.stringify(customDialogues));
       window.localStorage.setItem(LS_KEYS.chat, JSON.stringify(turnsByPersona));
+      window.localStorage.setItem(LS_KEYS.studyLogs, JSON.stringify(studyLogs));
+      window.localStorage.setItem(LS_KEYS.dailyGoal, JSON.stringify(dailyGoal));
     } catch {
       // Ignore storage quota errors
     }
-  }, [explanationLang, flashcards, pronHistory, customDialogues, turnsByPersona]);
+  }, [
+    explanationLang,
+    flashcards,
+    pronHistory,
+    customDialogues,
+    turnsByPersona,
+    studyLogs,
+    dailyGoal,
+  ]);
 
   useEffect(() => {
     const unsubscribe = subscribeAuth(async (nextUser) => {
@@ -118,13 +151,15 @@ export default function App() {
 
       try {
         await ensureUserProfile(nextUser, explanationLang);
-        const [cloudCards, cloudLogs, coachChat, cafeChat, londonChat] = await Promise.all([
-          fetchUserFlashcards(nextUser.uid),
-          fetchUserPronunciationLogs(nextUser.uid),
-          fetchUserChatMessages(nextUser.uid, 'grammar-coach'),
-          fetchUserChatMessages(nextUser.uid, 'berlin-cafe'),
-          fetchUserChatMessages(nextUser.uid, 'london-colleague'),
-        ]);
+        const [cloudCards, cloudLogs, coachChat, cafeChat, londonChat, sqlStats] =
+          await Promise.all([
+            fetchUserFlashcards(nextUser.uid),
+            fetchUserPronunciationLogs(nextUser.uid),
+            fetchUserChatMessages(nextUser.uid, 'grammar-coach'),
+            fetchUserChatMessages(nextUser.uid, 'berlin-cafe'),
+            fetchUserChatMessages(nextUser.uid, 'london-colleague'),
+            fetchCloudStudyStats().catch(() => null),
+          ]);
 
         if (cloudCards.length > 0) {
           setFlashcards(cloudCards);
@@ -138,6 +173,12 @@ export default function App() {
             'berlin-cafe': cafeChat,
             'london-colleague': londonChat,
           });
+        }
+        if (sqlStats) {
+          setDailyGoal(sqlStats.dailyGoal);
+          if (sqlStats.logs.length > 0) {
+            setStudyLogs(sqlStats.logs);
+          }
         }
       } catch (err) {
         console.error('Failed to sync cloud progress:', err);
@@ -174,6 +215,45 @@ export default function App() {
     }
   };
 
+  const recordStudyActivity = (activityType: StudyActivityType, minutesDelta = 2) => {
+    const todayKey = toLocalDateKey();
+    setStatsError('');
+    setStudyLogs((prev) => applyStudyActivity(prev, todayKey, activityType, minutesDelta));
+    if (user) {
+      void logCloudStudyActivity({
+        studyDate: todayKey,
+        activityType,
+        minutesDelta,
+      })
+        .then((snapshot) => {
+          setDailyGoal(snapshot.dailyGoal);
+          if (snapshot.logs.length > 0) setStudyLogs(snapshot.logs);
+        })
+        .catch((err) => {
+          setStatsError(
+            err instanceof Error ? err.message : 'Unable to sync study streak right now.',
+          );
+        });
+    }
+  };
+
+  const handleChangeDailyGoal = (nextGoal: number) => {
+    const safeGoal = Math.max(5, Math.min(100, Math.round(nextGoal)));
+    setStatsError('');
+    setDailyGoal(safeGoal);
+    if (user) {
+      void updateCloudDailyGoal(safeGoal)
+        .then((snapshot) => {
+          setDailyGoal(snapshot.dailyGoal);
+        })
+        .catch((err) => {
+          setStatsError(
+            err instanceof Error ? err.message : 'Unable to save daily goal right now.',
+          );
+        });
+    }
+  };
+
   const handleGradeCard = (cardId: string, rating: ReviewRating) => {
     const target = flashcards.find((c) => c.id === cardId);
     if (!target) return;
@@ -181,6 +261,7 @@ export default function App() {
     const nextCard: FlashcardItem = { ...target, ...updatedSrs };
 
     setFlashcards((prev) => prev.map((c) => (c.id === cardId ? nextCard : c)));
+    recordStudyActivity('flashcard', 1);
     if (user) {
       void updateUserFlashcardSrs(user.uid, cardId, updatedSrs).catch(() => {
         void createUserFlashcard(user.uid, nextCard).catch(() => {});
@@ -202,6 +283,7 @@ export default function App() {
   }) => {
     const newCard = createFlashcardRecord(input, Date.now());
     setFlashcards((prev) => [newCard, ...prev]);
+    recordStudyActivity('flashcard', 1);
     if (user) {
       void createUserFlashcard(user.uid, newCard).catch(() => {});
     }
@@ -236,6 +318,7 @@ export default function App() {
       Date.now(),
     );
     setFlashcards((prev) => [card, ...prev]);
+    recordStudyActivity('dialogue', 2);
     if (user) {
       void createUserFlashcard(user.uid, card).catch(() => {});
     }
@@ -254,6 +337,7 @@ export default function App() {
 
   const handleRecordPronunciation = (item: PronunciationHistoryItem) => {
     setPronHistory((prev) => [item, ...prev].slice(0, 30));
+    recordStudyActivity('pronunciation', 3);
     if (user) {
       void saveUserPronunciationLog(user.uid, item).catch(() => {});
     }
@@ -264,6 +348,7 @@ export default function App() {
       ...prev,
       [persona]: [...(prev[persona] || []), ...newTurns],
     }));
+    recordStudyActivity('tutor', 2);
     if (user) {
       for (const turn of newTurns) {
         void saveUserChatMessage(user.uid, turn).catch(() => {});
@@ -432,13 +517,30 @@ export default function App() {
         </div>
 
         {activeTab === 'dialogues' && (
-          <DialogueStudio
-            dialogues={allDialogues}
-            explanationLang={explanationLang}
-            onAddCustomDialogue={(d) => setCustomDialogues((prev) => [d, ...prev])}
-            onSaveLineAsFlashcard={handleSaveLineAsFlashcard}
-            onPracticeLinePronunciation={handlePracticeLinePronunciation}
-          />
+          <>
+            <StudyStatsWidget
+              logs={studyLogs}
+              dailyGoal={dailyGoal}
+              explanationLang={explanationLang}
+              masteredCards={deckStats.masteredCount}
+              totalCards={deckStats.total}
+              dueCards={deckStats.dueNow}
+              pronunciationScores={pronHistory.map((p) => p.overallScore)}
+              statsError={statsError}
+              onChangeDailyGoal={handleChangeDailyGoal}
+              onQuickCheckIn={() => recordStudyActivity('dialogue', 2)}
+            />
+            <DialogueStudio
+              dialogues={allDialogues}
+              explanationLang={explanationLang}
+              onAddCustomDialogue={(d) => {
+                setCustomDialogues((prev) => [d, ...prev]);
+                recordStudyActivity('dialogue', 3);
+              }}
+              onSaveLineAsFlashcard={handleSaveLineAsFlashcard}
+              onPracticeLinePronunciation={handlePracticeLinePronunciation}
+            />
+          </>
         )}
 
         {activeTab === 'flashcards' && (

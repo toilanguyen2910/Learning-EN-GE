@@ -3,6 +3,16 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
+import {
+  getUserStudySnapshot,
+  recordSqlStudyActivity,
+  updateSqlDailyGoal,
+} from './src/db/studyStats.ts';
+import {
+  DATE_KEY_PATTERN,
+  type StudyActivityType,
+} from './src/utils/studyStats.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -549,6 +559,102 @@ Respond naturally in conversational English, include a brief German parallel phr
   } catch (err) {
     const formatted = formatGeminiError(err);
     return res.status(formatted.status).json({ error: formatted.message });
+  }
+});
+
+// 7. Cloud SQL Study Streak & Statistics Routes (Firebase Auth protected)
+const VALID_ACTIVITY_TYPES: ReadonlySet<string> = new Set([
+  'flashcard',
+  'pronunciation',
+  'dialogue',
+  'tutor',
+]);
+
+app.get('/api/study-stats', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    const displayName = typeof req.user!.name === 'string' ? req.user!.name : undefined;
+    const snapshot = await getUserStudySnapshot(uid, email, displayName);
+    return res.json(snapshot);
+  } catch (error: unknown) {
+    console.error('Failed to fetch study stats:', error);
+    const message =
+      error instanceof Error ? error.message : 'Unable to load study statistics.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+app.post('/api/study-stats/activity', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { studyDate, activityType, minutesDelta } = req.body as {
+      studyDate?: unknown;
+      activityType?: unknown;
+      minutesDelta?: unknown;
+    };
+
+    if (typeof studyDate !== 'string' || !DATE_KEY_PATTERN.test(studyDate)) {
+      return res.status(400).json({ error: 'A valid YYYY-MM-DD studyDate is required.' });
+    }
+    if (typeof activityType !== 'string' || !VALID_ACTIVITY_TYPES.has(activityType)) {
+      return res.status(400).json({ error: 'Invalid study activityType.' });
+    }
+    const parsedMinutes =
+      typeof minutesDelta === 'number' && Number.isFinite(minutesDelta)
+        ? Math.max(0, Math.min(30, Math.round(minutesDelta)))
+        : 2;
+
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    const displayName = typeof req.user!.name === 'string' ? req.user!.name : undefined;
+
+    const snapshot = await recordSqlStudyActivity({
+      uid,
+      email,
+      displayName,
+      studyDate,
+      activityType: activityType as StudyActivityType,
+      minutesDelta: parsedMinutes,
+    });
+    return res.json(snapshot);
+  } catch (error: unknown) {
+    console.error('Failed to record study activity:', error);
+    const message =
+      error instanceof Error ? error.message : 'Unable to save study activity.';
+    return res.status(500).json({ error: message });
+  }
+});
+
+app.patch('/api/study-stats/goal', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { dailyGoal } = req.body as { dailyGoal?: unknown };
+    if (
+      typeof dailyGoal !== 'number' ||
+      !Number.isFinite(dailyGoal) ||
+      dailyGoal < 5 ||
+      dailyGoal > 100
+    ) {
+      return res
+        .status(400)
+        .json({ error: 'dailyGoal must be a number between 5 and 100.' });
+    }
+
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    const displayName = typeof req.user!.name === 'string' ? req.user!.name : undefined;
+
+    const snapshot = await updateSqlDailyGoal({
+      uid,
+      email,
+      displayName,
+      dailyGoal: Math.round(dailyGoal),
+    });
+    return res.json(snapshot);
+  } catch (error: unknown) {
+    console.error('Failed to update daily goal:', error);
+    const message =
+      error instanceof Error ? error.message : 'Unable to update daily study goal.';
+    return res.status(500).json({ error: message });
   }
 });
 
