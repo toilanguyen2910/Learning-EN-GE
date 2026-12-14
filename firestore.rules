@@ -1,0 +1,391 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isOwnerRead(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprints (synchronized verbatim with firebase-blueprint.json)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'preferredExplanationLang',
+          'dailyGoal',
+          'streakDays',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'preferredExplanationLang',
+          'dailyGoal',
+          'streakDays',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.preferredExplanationLang in ['vi', 'en', 'de']
+        && data.dailyGoal is int
+        && data.dailyGoal >= 5
+        && data.dailyGoal <= 100
+        && data.streakDays is int
+        && data.streakDays >= 0
+        && data.streakDays <= 36500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFlashcard(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'german',
+          'english',
+          'ipaDe',
+          'ipaEn',
+          'gender',
+          'partOfSpeech',
+          'category',
+          'exampleDe',
+          'exampleEn',
+          'grammarNote',
+          'easeFactor',
+          'intervalDays',
+          'repetitions',
+          'nextReviewAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'german',
+          'english',
+          'ipaDe',
+          'ipaEn',
+          'gender',
+          'partOfSpeech',
+          'category',
+          'exampleDe',
+          'exampleEn',
+          'grammarNote',
+          'easeFactor',
+          'intervalDays',
+          'repetitions',
+          'nextReviewAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.german is string && data.german.size() >= 1 && data.german.size() <= 240
+        && data.english is string && data.english.size() >= 1 && data.english.size() <= 240
+        && data.ipaDe is string && data.ipaDe.size() <= 160
+        && data.ipaEn is string && data.ipaEn.size() <= 160
+        && data.gender in ['der', 'die', 'das', 'none']
+        && data.partOfSpeech is string && data.partOfSpeech.size() >= 1 && data.partOfSpeech.size() <= 40
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.exampleDe is string && data.exampleDe.size() <= 360
+        && data.exampleEn is string && data.exampleEn.size() <= 360
+        && data.grammarNote is string && data.grammarNote.size() <= 600
+        && data.easeFactor is number && data.easeFactor >= 1.3 && data.easeFactor <= 5.0
+        && data.intervalDays is int && data.intervalDays >= 0 && data.intervalDays <= 3650
+        && data.repetitions is int && data.repetitions >= 0 && data.repetitions <= 10000
+        && data.nextReviewAt is int && data.nextReviewAt >= 0
+        && data.status in ['new', 'learning', 'mastered']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPronunciationLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'language',
+          'targetText',
+          'spokenTranscript',
+          'overallScore',
+          'accuracyScore',
+          'fluencyScore',
+          'intonationScore',
+          'feedbackSummary',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'language',
+          'targetText',
+          'spokenTranscript',
+          'overallScore',
+          'accuracyScore',
+          'fluencyScore',
+          'intonationScore',
+          'feedbackSummary',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.language in ['en', 'de']
+        && data.targetText is string && data.targetText.size() >= 1 && data.targetText.size() <= 300
+        && data.spokenTranscript is string && data.spokenTranscript.size() <= 300
+        && data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100
+        && data.accuracyScore is int && data.accuracyScore >= 0 && data.accuracyScore <= 100
+        && data.fluencyScore is int && data.fluencyScore >= 0 && data.fluencyScore <= 100
+        && data.intonationScore is int && data.intonationScore >= 0 && data.intonationScore <= 100
+        && data.feedbackSummary is string && data.feedbackSummary.size() <= 800
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSavedDialogue(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'titleEn',
+          'titleDe',
+          'scenario',
+          'cefrLevel',
+          'completed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'titleEn',
+          'titleDe',
+          'scenario',
+          'cefrLevel',
+          'completed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140
+        && data.titleDe is string && data.titleDe.size() >= 1 && data.titleDe.size() <= 140
+        && data.scenario is string && data.scenario.size() >= 1 && data.scenario.size() <= 80
+        && data.cefrLevel in ['A1', 'A2', 'B1', 'B2', 'C1']
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'persona',
+          'role',
+          'content',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'persona',
+          'role',
+          'content',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.persona in ['grammar-coach', 'berlin-cafe', 'london-colleague']
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 4000
+        && data.createdAt is timestamp;
+    }
+
+    // Collection 1: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwnerRead(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredExplanationLang', 'dailyGoal', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['streakDays', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['preferredExplanationLang', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // Collection 2: /users/{userId}/flashcards/{cardId}
+      match /flashcards/{cardId} {
+        allow get: if isOwnerRead(userId)
+          && isValidId(userId)
+          && isValidId(cardId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+
+        allow list: if isOwnerRead(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(cardId)
+          && isValidFlashcard(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(cardId)
+          && isValidFlashcard(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['easeFactor', 'intervalDays', 'repetitions', 'nextReviewAt', 'status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['german', 'english', 'ipaDe', 'ipaEn', 'gender', 'partOfSpeech', 'category', 'exampleDe', 'exampleEn', 'grammarNote', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(cardId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // Collection 3: /users/{userId}/pronunciationLogs/{logId}
+      match /pronunciationLogs/{logId} {
+        allow get: if isOwnerRead(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+
+        allow list: if isOwnerRead(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidPronunciationLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // Collection 4: /users/{userId}/savedDialogues/{dialogueId}
+      match /savedDialogues/{dialogueId} {
+        allow get: if isOwnerRead(userId)
+          && isValidId(userId)
+          && isValidId(dialogueId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+
+        allow list: if isOwnerRead(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(dialogueId)
+          && isValidSavedDialogue(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(dialogueId)
+          && isValidSavedDialogue(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(dialogueId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // Collection 5: /users/{userId}/chatMessages/{messageId}
+      match /chatMessages/{messageId} {
+        allow get: if isOwnerRead(userId)
+          && isValidId(userId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+
+        allow list: if isOwnerRead(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+    }
+  }
+}

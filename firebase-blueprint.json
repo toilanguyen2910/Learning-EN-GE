@@ -1,0 +1,322 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private learning profile and study preferences for an authenticated learner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "preferredExplanationLang": {
+          "type": "string",
+          "enum": ["vi", "en", "de"]
+        },
+        "dailyGoal": {
+          "type": "integer",
+          "description": "Target flashcards per day (5 to 100)."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Consecutive study days."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "preferredExplanationLang",
+        "dailyGoal",
+        "streakDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Smart bilingual English-German flashcard with SM-2 spaced repetition state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "german": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "english": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "ipaDe": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "ipaEn": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["der", "die", "das", "none"]
+        },
+        "partOfSpeech": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "exampleDe": {
+          "type": "string",
+          "maxLength": 360
+        },
+        "exampleEn": {
+          "type": "string",
+          "maxLength": 360
+        },
+        "grammarNote": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "easeFactor": {
+          "type": "number"
+        },
+        "intervalDays": {
+          "type": "integer"
+        },
+        "repetitions": {
+          "type": "integer"
+        },
+        "nextReviewAt": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "learning", "mastered"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "german",
+        "english",
+        "ipaDe",
+        "ipaEn",
+        "gender",
+        "partOfSpeech",
+        "category",
+        "exampleDe",
+        "exampleEn",
+        "grammarNote",
+        "easeFactor",
+        "intervalDays",
+        "repetitions",
+        "nextReviewAt",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PronunciationLog": {
+      "title": "PronunciationLog",
+      "description": "Immutable AI pronunciation evaluation record for an English or German utterance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "de"]
+        },
+        "targetText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "spokenTranscript": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "overallScore": {
+          "type": "integer"
+        },
+        "accuracyScore": {
+          "type": "integer"
+        },
+        "fluencyScore": {
+          "type": "integer"
+        },
+        "intonationScore": {
+          "type": "integer"
+        },
+        "feedbackSummary": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "language",
+        "targetText",
+        "spokenTranscript",
+        "overallScore",
+        "accuracyScore",
+        "fluencyScore",
+        "intonationScore",
+        "feedbackSummary",
+        "createdAt"
+      ]
+    },
+    "SavedDialogue": {
+      "title": "SavedDialogue",
+      "description": "Bookmarked or completed bilingual dialogue progress entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "titleDe": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "scenario": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "cefrLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1", "B2", "C1"]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "titleEn",
+        "titleDe",
+        "scenario",
+        "cefrLevel",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted bilingual AI tutor conversation turn.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "persona": {
+          "type": "string",
+          "enum": ["grammar-coach", "berlin-cafe", "london-colleague"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "persona",
+        "role",
+        "content",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only learner profile and study preferences."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "User-owned bilingual flashcards with SM-2 spaced repetition state."
+    },
+    "/users/{userId}/pronunciationLogs/{logId}": {
+      "schema": { "$ref": "#/entities/PronunciationLog" },
+      "description": "User-owned AI pronunciation assessment logs."
+    },
+    "/users/{userId}/savedDialogues/{dialogueId}": {
+      "schema": { "$ref": "#/entities/SavedDialogue" },
+      "description": "User-owned dialogue completion and bookmark records."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User-owned AI bilingual tutor chat history."
+    }
+  }
+}

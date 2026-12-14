@@ -1,0 +1,6 @@
+{
+  "name": "Brücke & Bridge",
+  "description": "Interactive English and German bilingual learning studio featuring parallel real-life dialogues, smart spaced-repetition flashcards, AI pronunciation scoring, comparative grammar analysis, and an AI bilingual tutor.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
